@@ -62,6 +62,8 @@ public class WebServer {
         // Loopback = 127.0.0.1: saytni faqat shu kompyuterdan ochish mumkin
         InetSocketAddress address = new InetSocketAddress(InetAddress.getLoopbackAddress(), port);
         HttpServer server = HttpServer.create(address, 0);
+        // Port band bo'lmadi, demak boshqa nusxa ishlamayapti va eski fayllarni bemalol o'chirsa bo'ladi
+        videoService.deleteOldFolders();
 
         server.createContext("/", this::sendPage);
         server.createContext("/api/info", json(this::info));

@@ -23,6 +23,9 @@ import java.util.stream.Stream;
 /** Asosiy ish shu yerda: video haqida ma'lumot olish va uni yuklash. */
 public class VideoService {
 
+    // Vaqtinchalik papkalar nomi shu so'z bilan boshlanadi: video-yuklovchi123456
+    private static final String TEMP_PREFIX = "video-yuklovchi";
+
     // Bir videoning nechta bo'lagi bir vaqtda yuklanadi. Tezlikni shu son bilan sozlash mumkin
     private static final String PARALLEL_PARTS = "8";
 
@@ -104,10 +107,28 @@ public class VideoService {
         }
     }
 
+    /** Main yuklash paytida to'xtatilgan bo'lsa, chala fayllar qolib ketadi. Shularni o'chiradi. */
+    public void deleteOldFolders() {
+        Path temp = Path.of(System.getProperty("java.io.tmpdir"));
+        List<Path> folders;
+        try (Stream<Path> files = Files.list(temp)) {
+            folders = files
+                    .filter(path -> path.getFileName().toString().matches(TEMP_PREFIX + "\\d+"))
+                    .toList();
+        } catch (IOException e) {
+            System.err.println("Eski fayllarni tekshirib bo'lmadi: " + e);
+            return;
+        }
+        folders.forEach(VideoService::deleteFolder);
+        if (!folders.isEmpty()) {
+            System.out.println("Eski chala yuklashlar tozalandi: " + folders.size() + " ta");
+        }
+    }
+
     private void download(DownloadJob job, String url, String quality) {
         Path folder = null;
         try {
-            folder = Files.createTempDirectory("video-yuklovchi");
+            folder = Files.createTempDirectory(TEMP_PREFIX);
             runYtDlp(downloadArguments(url, quality, folder), line -> {
                 Matcher matcher = PROGRESS.matcher(line);
                 if (matcher.find()) {
