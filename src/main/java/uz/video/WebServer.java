@@ -17,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 /**
  * Brauzer bilan gaplashadi.
@@ -34,6 +35,9 @@ public class WebServer {
             "js", "text/javascript; charset=utf-8",
             "css", "text/css; charset=utf-8",
             "woff2", "font/woff2");
+
+    // Bizning saytning o'z manzillari. Boshqa sayt yuborgan so'rovda bu yerda begona nom turadi
+    private static final Pattern LOCAL_ADDRESS = Pattern.compile("(http://)?(localhost|127\\.0\\.0\\.1)(:\\d+)?");
 
     private final VideoService videoService;
     private final Gson gson = new Gson();
@@ -65,11 +69,11 @@ public class WebServer {
         // Port band bo'lmadi, demak boshqa nusxa ishlamayapti va eski fayllarni bemalol o'chirsa bo'ladi
         videoService.deleteOldFolders();
 
-        server.createContext("/", this::sendPage);
-        server.createContext("/api/info", json(this::info));
-        server.createContext("/api/download", json(this::download));
-        server.createContext("/api/progress/", json(this::progress));
-        server.createContext("/api/file/", this::sendFile);
+        server.createContext("/", onlyLocal(this::sendPage));
+        server.createContext("/api/info", onlyLocal(json(this::info)));
+        server.createContext("/api/download", onlyLocal(json(this::download)));
+        server.createContext("/api/progress/", onlyLocal(json(this::progress)));
+        server.createContext("/api/file/", onlyLocal(this::sendFile));
 
         // Har bir so'rov alohida virtual threadda ishlaydi, biri ikkinchisini kuttirmaydi
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
@@ -145,6 +149,26 @@ public class WebServer {
     }
 
     // ---------- Yordamchi metodlar ----------
+
+    /**
+     * Begona sayt brauzer orqali localhost'ga yashirincha so'rov yuborsa, uni rad etadi.
+     * Host - so'rov qaysi manzilga kelgani, Origin - uni qaysi sayt yuborgani. Brauzer ularni o'zi yozadi.
+     */
+    private static HttpHandler onlyLocal(HttpHandler handler) {
+        return exchange -> {
+            String host = exchange.getRequestHeaders().getFirst("Host");
+            String origin = exchange.getRequestHeaders().getFirst("Origin");
+            boolean hostIsOurs = host != null && LOCAL_ADDRESS.matcher(host).matches();
+            // Oddiy GET so'rovlarda Origin bo'lmasligi mumkin, bu normal holat
+            boolean originIsOurs = origin == null || LOCAL_ADDRESS.matcher(origin).matches();
+
+            if (hostIsOurs && originIsOurs) {
+                handler.handle(exchange);
+            } else {
+                send(exchange, 403, "text/plain; charset=utf-8", "Запрещено".getBytes(StandardCharsets.UTF_8));
+            }
+        };
+    }
 
     private interface Action {
         Object run(HttpExchange exchange) throws Exception;
