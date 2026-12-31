@@ -2,11 +2,6 @@ package uz.video;
 
 import java.nio.file.Path;
 
-/**
- * Bitta yuklashning holati.
- * Bir thread yozadi (yuklayotgan), boshqasi o'qiydi (brauzerga javob berayotgan),
- * shuning uchun maydonlar volatile: o'zgarish boshqa threadga darrov ko'rinadi.
- */
 public class DownloadJob {
 
     private volatile Progress progress = Progress.START;
