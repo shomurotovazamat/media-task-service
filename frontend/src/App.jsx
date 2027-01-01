@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { getInfo } from "./api.js";
-import Particles from "./Particles.jsx";
+import Background from "./Background.jsx";
 import VideoCard from "./VideoCard.jsx";
 
 export default function App() {
@@ -31,7 +31,7 @@ export default function App() {
 
   return (
     <>
-      <Particles />
+      <Background />
       <main>
         <div className={video ? "panel found" : "panel"}>
           <h1>Скачать видео из VK и Rutube</h1>
